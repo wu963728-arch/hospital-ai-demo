@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>教育訓練報名簽到</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><a href="index.html">← 回首頁</a><span class="t">教育訓練報名簽到</span></header>
+<div class="demo-banner">教學示範：請用代號報名（例如「同仁A」）。資料只存在你的瀏覽器，不會送到任何地方。</div>
+<main>
+<span class="tag">行政</span>
+<h1>教育訓練報名與簽到</h1>
+<div class="card">
+<label for="course">選擇課程</label>
+<select id="course"></select>
+<label for="who">代號</label>
+<input id="who" maxlength="20" placeholder="例如：同仁A">
+<div style="margin-top:14px" class="row"><button id="join">報名</button></div>
+<p id="msg" style="margin-top:10px"></p>
+</div>
+<div id="list"></div>
+</main>
+<footer>教學示範用 · 全部為虛構資料</footer>
+<script src="assets/app.js"></script>
+<script>
+const COURSES = [
+  {id: 'c1', t: 'AI 小工具入門（範例）', d: '2027-07-29 12:30', cap: 30},
+  {id: 'c2', t: '醫療資訊安全（範例）', d: '2027-08-12 12:30', cap: 20}
+];
+let reg = Store.get('signup', [{c: 'c1', who: '同仁A', in: false}]);
+function save() { Store.set('signup', reg); draw(); }
+$('#course').innerHTML = COURSES.map(c => `<option value="${c.id}">${esc(c.t)}｜${esc(c.d)}</option>`).join('');
+function draw() {
+  $('#list').innerHTML = COURSES.map(c => {
+    const m = reg.filter(r => r.c === c.id), n = m.filter(r => r.in).length;
+    return `<div class="card"><h3>${esc(c.t)}</h3><p>${esc(c.d)}｜報名 ${m.length} / ${c.cap} 人｜已簽到 ${n} 人</p>
+    <div class="bar"><i style="width:${Math.min(100, m.length / c.cap * 100)}%"></i></div>` +
+    (m.length ? '<table><tr><th>代號</th><th>簽到</th><th></th></tr>' + m.map(r =>
+      `<tr><td>${esc(r.who)}</td><td>${r.in ? '已簽到 ✔' : '未簽到'}</td>
+      <td><button class="ghost" data-in="${esc(c.id)}|${esc(r.who)}">${r.in ? '取消簽到' : '簽到'}</button> <button class="warn" data-rm="${esc(c.id)}|${esc(r.who)}">取消報名</button></td></tr>`).join('') + '</table>'
+      : '<p class="empty">還沒有人報名</p>') + '</div>';
+  }).join('');
+}
+$('#join').onclick = () => {
+  const c = $('#course').value, who = $('#who').value.trim(), co = COURSES.find(x => x.id === c);
+  const msg = $('#msg');
+  if (!who) { msg.textContent = '請輸入代號'; return; }
+  if (reg.some(r => r.c === c && r.who === who)) { msg.textContent = '這個代號已經報名過了'; return; }
+  if (reg.filter(r => r.c === c).length >= co.cap) { msg.textContent = '報名已額滿'; return; }
+  reg.push({c, who, in: false}); $('#who').value = ''; msg.textContent = '報名成功！'; save();
+};
+$('#list').addEventListener('click', e => {
+  const a = e.target.dataset.in, r = e.target.dataset.rm;
+  if (a) { const [c, w] = a.split('|'); reg = reg.map(x => x.c === c && x.who === w ? {...x, in: !x.in} : x); save(); }
+  if (r) { const [c, w] = r.split('|'); reg = reg.filter(x => !(x.c === c && x.who === w)); save(); }
+});
+draw();
+</script>
+</body>
+</html>

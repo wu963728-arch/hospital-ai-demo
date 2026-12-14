@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>認知訓練小遊戲：配對記憶</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><a href="index.html">← 回首頁</a><span class="t">認知訓練小遊戲</span></header>
+<div class="demo-banner">教學示範：遊戲為通用配對記憶，不作為評估或診斷工具。</div>
+<main>
+<span class="tag">職能治療師</span>
+<h1>配對記憶遊戲</h1>
+<p class="lead">翻開兩張一樣的圖就能配對成功。選擇適合的難度開始。</p>
+<div class="tabs" id="levels">
+<button data-n="4" class="on">簡單（4 對）</button>
+<button data-n="6">普通（6 對）</button>
+<button data-n="8">進階（8 對）</button>
+</div>
+<div class="stat"><span id="moves">步數：0</span><span id="time">時間：0 秒</span><span id="best"></span></div>
+<div class="memory" id="board"></div>
+<div id="msg"></div>
+<button id="restart">重新開始</button>
+</main>
+<footer>教學示範用 · 全部為虛構資料</footer>
+<script src="assets/app.js"></script>
+<script>
+const FACES = ['🍎','🚌','🌻','🐟','🔔','⭐','🏠','🎵'];
+let n = 4, cards = [], open = [], matched = 0, moves = 0, secs = 0, timer = null, lock = false;
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function bestKey() { return 'memory-best-' + n; }
+function start() {
+  clearInterval(timer);
+  cards = shuffle(FACES.slice(0, n).flatMap(f => [f, f]));
+  open = []; matched = 0; moves = 0; secs = 0; lock = false;
+  $('#msg').innerHTML = '';
+  const cols = n === 4 ? 4 : 4;
+  $('#board').style.gridTemplateColumns = `repeat(${cols},1fr)`;
+  $('#board').innerHTML = cards.map((f, i) => `<button data-i="${i}" aria-label="第 ${i + 1} 張牌">？</button>`).join('');
+  stats();
+  const b = Store.get(bestKey(), null);
+  $('#best').textContent = b ? '最佳：' + b + ' 步' : '';
+  timer = setInterval(() => { secs++; stats(); }, 1000);
+}
+function stats() { $('#moves').textContent = '步數：' + moves; $('#time').textContent = '時間：' + secs + ' 秒'; }
+$('#board').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || lock) return;
+  const i = +b.dataset.i;
+  if (open.includes(i) || b.classList.contains('up')) return;
+  b.textContent = cards[i]; b.classList.add('up'); open.push(i);
+  if (open.length === 2) {
+    moves++; stats(); lock = true;
+    const [a, c] = open;
+    if (cards[a] === cards[c]) {
+      matched++; open = []; lock = false;
+      if (matched === n) finish();
+    } else {
+      setTimeout(() => {
+        [a, c].forEach(k => { const x = $('#board').children[k]; x.textContent = '？'; x.classList.remove('up'); });
+        open = []; lock = false;
+      }, 800);
+    }
+  }
+});
+function finish() {
+  clearInterval(timer);
+  const prev = Store.get(bestKey(), null);
+  if (prev === null || moves < prev) Store.set(bestKey(), moves);
+  $('#msg').innerHTML = `<div class="note">🎉 完成！用了 ${moves} 步、${secs} 秒。</div>`;
+  $('#best').textContent = '最佳：' + Store.get(bestKey(), moves) + ' 步';
+}
+$('#levels').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  n = +b.dataset.n;
+  document.querySelectorAll('#levels button').forEach(x => x.classList.toggle('on', x === b));
+  start();
+});
+$('#restart').onclick = start;
+start();
+</script>
+</body>
+</html>

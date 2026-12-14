@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>病情說明輔助頁</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><a href="index.html">← 回首頁</a><span class="t">病情說明輔助頁</span></header>
+<div class="demo-banner">教學示範：內容為通用說明範例，實際檢查前準備請依院內版本與醫囑。</div>
+<main>
+<span class="tag">醫師</span>
+<h1>檢查說明輔助頁</h1>
+<p class="lead">說明時讓病人和家屬一起看，統一說法、降低遺漏。</p>
+<div class="tabs" id="tabs"></div>
+<div id="view"></div>
+<div class="card warm">
+<h3>說明後確認</h3>
+<div id="confirm"></div>
+</div>
+</main>
+<footer>教學示範用 · 全部為虛構資料</footer>
+<script src="assets/app.js"></script>
+<script>
+const TOPICS = {
+  '胃鏡檢查': {
+    what: '用一條細軟的管子，從口腔進入，檢查食道、胃和十二指腸的內部。',
+    before: ['依醫囑禁食、禁水，時間請遵守單位通知', '告知過敏史與目前使用的藥物', '可能需要取下假牙與眼鏡', '安排檢查後的陪同家屬'],
+    during: ['通常會使用局部或鎮靜方式降低不適', '過程約數分鐘到十幾分鐘，依狀況而定', '檢查時可能有脹氣、噁心感'],
+    after: ['依指示等待恢復後再進食', '若有鎮靜，當天不要開車或做需要專注的事'],
+    warn: ['持續劇烈腹痛', '嘔血或解黑便', '發燒或胸口持續疼痛']
+  },
+  '抽血檢查': {
+    what: '從手臂靜脈抽取少量血液，用來檢驗各項指標。',
+    before: ['依醫囑確認是否需要空腹', '告知是否容易出血或正在使用抗凝血藥物', '穿著容易捲起袖子的衣服'],
+    during: ['會有短暫針刺感，約數十秒完成', '請放鬆手臂、不要緊握拳頭'],
+    after: ['用力按壓採血處數分鐘', '當天避免用該手臂提重物', '採血處若出現明顯瘀青擴大請告知醫護人員'],
+    warn: ['採血處持續出血', '手臂明顯腫脹或疼痛加劇']
+  }
+};
+let cur = Object.keys(TOPICS)[0];
+function tabs() {
+  $('#tabs').innerHTML = Object.keys(TOPICS).map(k => `<button data-k="${esc(k)}" class="${k === cur ? 'on' : ''}">${esc(k)}</button>`).join('');
+}
+function list(a) { return '<ul>' + a.map(t => `<li>${esc(t)}</li>`).join('') + '</ul>'; }
+function draw() {
+  const t = TOPICS[cur];
+  $('#view').innerHTML = `
+  <div class="card"><h3>這是什麼檢查？</h3><p>${esc(t.what)}</p></div>
+  <div class="grid">
+    <div class="card"><h3>1. 檢查前</h3>${list(t.before)}</div>
+    <div class="card"><h3>2. 檢查中</h3>${list(t.during)}</div>
+    <div class="card"><h3>3. 檢查後</h3>${list(t.after)}</div>
+  </div>
+  <div class="danger"><h3>出現以下情況請立即聯絡醫療團隊</h3>${list(t.warn)}</div>`;
+  const key = 'explain-' + cur, done = Store.get(key, []);
+  const items = ['病人表示聽得懂', '已回答病人與家屬的問題', '已確認病人知道警訊症狀'];
+  $('#confirm').innerHTML = items.map((x, i) =>
+    `<label class="check ${done.includes(i) ? 'done' : ''}"><input type="checkbox" data-i="${i}" ${done.includes(i) ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('');
+}
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  cur = b.dataset.k; tabs(); draw();
+});
+$('#confirm').addEventListener('change', e => {
+  const key = 'explain-' + cur;
+  let done = Store.get(key, []); const i = +e.target.dataset.i;
+  done = e.target.checked ? [...new Set([...done, i])] : done.filter(x => x !== i);
+  Store.set(key, done); draw();
+});
+tabs(); draw();
+</script>
+</body>
+</html>

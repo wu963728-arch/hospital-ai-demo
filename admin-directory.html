@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>常用電話分機查詢</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><a href="index.html">← 回首頁</a><span class="t">常用電話分機查詢</span></header>
+<div class="demo-banner">教學示範：以下單位與分機號碼皆為虛構，實際分機請以院內通訊錄為準。</div>
+<main>
+<span class="tag">行政</span>
+<h1>輸入關鍵字，馬上找到分機</h1>
+<label for="q">搜尋單位或用途</label>
+<input id="q" type="search" placeholder="例如：藥局、檢驗、掛號">
+<div class="tabs" id="cats"></div>
+<p id="count"></p>
+<div id="list"></div>
+</main>
+<footer>教學示範用 · 全部為虛構資料</footer>
+<script src="assets/app.js"></script>
+<script>
+const DATA = [
+  {u: '護理站（範例 A 病房）', ext: '1001', c: '病房', note: '24 小時'},
+  {u: '護理站（範例 B 病房）', ext: '1002', c: '病房', note: '24 小時'},
+  {u: '藥局', ext: '2101', c: '支援單位', note: '平日 08:00-17:00'},
+  {u: '檢驗科', ext: '2201', c: '支援單位', note: '24 小時'},
+  {u: '放射科', ext: '2301', c: '支援單位', note: '平日 08:00-17:00'},
+  {u: '復健科', ext: '3101', c: '治療', note: '平日 08:00-17:00'},
+  {u: '職能治療室', ext: '3102', c: '治療', note: '平日 08:00-17:00'},
+  {u: '掛號櫃檯', ext: '4001', c: '行政', note: '平日 08:00-17:00'},
+  {u: '資訊室', ext: '4101', c: '行政', note: '平日 08:00-17:00'},
+  {u: '總機', ext: '0', c: '行政', note: '24 小時'}
+];
+let cat = '全部', kw = '';
+const cats = ['全部', ...new Set(DATA.map(d => d.c))];
+function draw() {
+  $('#cats').innerHTML = cats.map(c => `<button data-c="${esc(c)}" class="${c === cat ? 'on' : ''}">${esc(c)}</button>`).join('');
+  const v = DATA.filter(d => (cat === '全部' || d.c === cat) && (d.u + d.note + d.ext).includes(kw));
+  $('#count').textContent = `共 ${v.length} 筆`;
+  $('#list').innerHTML = v.length ? v.map(d =>
+    `<div class="card"><div class="row"><div><h3>${esc(d.u)}</h3><p>${esc(d.note)}</p></div><div style="flex:0 0 auto;font-size:32px;font-weight:900;color:#2E8B7A">${esc(d.ext)}</div></div></div>`).join('')
+    : '<p class="empty">找不到符合的單位，換個關鍵字試試</p>';
+}
+$('#q').addEventListener('input', e => { kw = e.target.value.trim(); draw(); });
+$('#cats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.c; draw(); } });
+draw();
+</script>
+</body>
+</html>

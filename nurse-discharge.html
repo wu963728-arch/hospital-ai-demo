@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>出院衛教：傷口照護</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><a href="index.html">← 回首頁</a><span class="t">出院衛教小網頁</span></header>
+<div class="demo-banner">教學示範：內容為通用範例，實際衛教請依單位版本與醫囑。</div>
+<main>
+<span class="tag">護理師</span>
+<h1>回家後的傷口照護</h1>
+<p class="lead">照著步驟做，每做完一項就打勾。</p>
+
+<div class="card">
+<h3>今日照護進度</h3>
+<div class="bar"><i id="bar"></i></div>
+<p id="pct">0%</p>
+<div id="steps"></div>
+<button class="ghost" id="reset">全部重來</button>
+</div>
+
+<div class="danger">
+<h3>出現這些情況，請盡快聯絡醫療團隊或就醫</h3>
+<ul>
+<li>傷口周圍越來越紅、腫、熱或痛</li>
+<li>有膿狀或帶異味的分泌物</li>
+<li>發燒</li>
+<li>傷口裂開，或出血持續不止</li>
+</ul>
+</div>
+
+<h2>看完測驗一下</h2>
+<div class="card" id="quiz"></div>
+</main>
+<footer>教學示範用 · 全部為虛構資料</footer>
+<script src="assets/app.js"></script>
+<script>
+const STEPS = [
+  '洗手：用肥皂和清水洗手至少 20 秒',
+  '拆除舊敷料：動作輕柔，若黏住可先用生理食鹽水濕潤',
+  '觀察傷口：看顏色、腫脹、分泌物，有異常記下來',
+  '依指示清潔傷口：由內往外，使用醫護人員教的方式',
+  '換上乾淨敷料：確認完整覆蓋傷口',
+  '再次洗手，並把用過的敷料放入垃圾袋'
+];
+const QUIZ = [
+  {q: '換藥前第一件事是什麼？', a: ['先拆舊敷料', '先洗手', '先塗藥'], ok: 1, why: '先洗手，才能減少把細菌帶進傷口。'},
+  {q: '下列哪一種情況需要盡快聯絡醫療團隊？', a: ['傷口周圍變紅、腫、熱', '覺得傷口有點癢', '洗完手之後'], ok: 0, why: '紅腫熱痛加劇是感染警訊，不要等。'},
+  {q: '清潔傷口的方向是？', a: ['由外往內', '來回用力擦', '依醫護人員教的方式，由內往外'], ok: 2, why: '由內往外可避免把外圍的髒污帶回傷口。'}
+];
+let done = Store.get('discharge', []);
+const stepsEl = $('#steps');
+function draw() {
+  stepsEl.innerHTML = STEPS.map((s, i) =>
+    `<label class="check ${done.includes(i) ? 'done' : ''}"><input type="checkbox" data-i="${i}" ${done.includes(i) ? 'checked' : ''}><span>${esc(s)}</span></label>`
+  ).join('');
+  const p = Math.round(done.length / STEPS.length * 100);
+  $('#bar').style.width = p + '%';
+  $('#pct').textContent = `已完成 ${done.length} / ${STEPS.length} 項（${p}%）` + (p === 100 ? ' 🎉 今天的照護完成了' : '');
+}
+stepsEl.addEventListener('change', e => {
+  const i = +e.target.dataset.i;
+  done = e.target.checked ? [...new Set([...done, i])] : done.filter(x => x !== i);
+  Store.set('discharge', done); draw();
+});
+$('#reset').onclick = () => { done = []; Store.set('discharge', done); draw(); };
+draw();
+
+let qi = 0, score = 0;
+function showQ() {
+  const box = $('#quiz');
+  if (qi >= QUIZ.length) {
+    box.innerHTML = `<h3>完成！答對 ${score} / ${QUIZ.length} 題</h3><button id="again">再做一次</button>`;
+    $('#again').onclick = () => { qi = 0; score = 0; showQ(); };
+    return;
+  }
+  const q = QUIZ[qi];
+  box.innerHTML = `<h3>第 ${qi + 1} 題：${esc(q.q)}</h3>` +
+    q.a.map((t, i) => `<button class="opt" data-i="${i}">${esc(t)}</button>`).join('') + '<div id="fb"></div>';
+  box.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i;
+    box.querySelectorAll('.opt').forEach(x => { x.disabled = true; });
+    box.querySelectorAll('.opt')[q.ok].classList.add('ok');
+    if (i === q.ok) score++; else b.classList.add('no');
+    $('#fb').innerHTML = `<div class="note">${i === q.ok ? '答對了！' : '再想想。'}${esc(q.why)}</div><button id="next">${qi === QUIZ.length - 1 ? '看結果' : '下一題'}</button>`;
+    $('#next').onclick = () => { qi++; showQ(); };
+  });
+}
+showQ();
+</script>
+</body>
+</html>

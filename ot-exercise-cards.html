@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>居家運動練習卡</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><a href="index.html">← 回首頁</a><span class="t">居家運動練習卡</span></header>
+<div class="demo-banner">教學示範：動作為通用範例，實際居家運動請依治療師個別指導。</div>
+<main>
+<span class="tag">職能治療師</span>
+<h1>一步一步，跟著做</h1>
+<div class="tabs" id="tabs"></div>
+<div class="card" id="card"></div>
+<div class="danger">不舒服、疼痛加劇、頭暈或胸悶時，請立刻停止，並聯絡治療師或醫療團隊。</div>
+</main>
+<footer>教學示範用 · 全部為虛構資料</footer>
+<script src="assets/app.js"></script>
+<script>
+const EX = [
+  {n: '握力練習', icon: '✊', sec: 5, rep: '10 次', steps: ['坐穩，手臂放在桌上', '手掌握住軟球或捲起的毛巾', '慢慢用力握緊，數到 5 秒', '慢慢放鬆，休息 5 秒']},
+  {n: '肩膀上舉', icon: '🙌', sec: 5, rep: '8 次', steps: ['坐在有靠背的椅子上，背挺直', '雙手交握在身體前方', '慢慢往上舉到舒服的高度', '停留 5 秒，慢慢放下']},
+  {n: '踝關節轉動', icon: '🦶', sec: 3, rep: '10 圈', steps: ['坐著，一隻腳稍微抬離地面', '腳尖慢慢畫一個大圓圈', '順時針轉 10 圈', '換方向再轉，然後換另一隻腳']}
+];
+let cur = 0, si = 0, left = 0, tm = null;
+function tabs() {
+  $('#tabs').innerHTML = EX.map((e, i) => `<button data-i="${i}" class="${i === cur ? 'on' : ''}">${e.icon} ${esc(e.n)}</button>`).join('');
+}
+function draw() {
+  const e = EX[cur];
+  $('#card').innerHTML = `
+    <h2 style="margin-top:0">${e.icon} ${esc(e.n)}</h2>
+    <p>建議次數：${esc(e.rep)}</p>
+    <div class="bar"><i style="width:${(si + 1) / e.steps.length * 100}%"></i></div>
+    <p><b>第 ${si + 1} / ${e.steps.length} 步</b></p>
+    <p class="lead" style="color:#1F3A4D;font-size:24px">${esc(e.steps[si])}</p>
+    <div class="row">
+      <button class="ghost" id="prev" ${si === 0 ? 'disabled' : ''}>上一步</button>
+      <button id="next" ${si === e.steps.length - 1 ? 'disabled' : ''}>下一步</button>
+    </div>
+    <h3 style="margin-top:20px">計時器</h3>
+    <p id="clock" style="font-size:40px;font-weight:900;color:#2E8B7A;margin:0">${left || e.sec} 秒</p>
+    <button id="go">開始 ${e.sec} 秒計時</button>`;
+  $('#prev').onclick = () => { si--; draw(); };
+  $('#next').onclick = () => { si++; draw(); };
+  $('#go').onclick = () => {
+    clearInterval(tm); left = e.sec; $('#clock').textContent = left + ' 秒';
+    tm = setInterval(() => {
+      left--; $('#clock').textContent = left > 0 ? left + ' 秒' : '時間到，放鬆 👍';
+      if (left <= 0) { clearInterval(tm); left = 0; }
+    }, 1000);
+  };
+}
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  clearInterval(tm); left = 0; cur = +b.dataset.i; si = 0; tabs(); draw();
+});
+tabs(); draw();
+</script>
+</body>
+</html>

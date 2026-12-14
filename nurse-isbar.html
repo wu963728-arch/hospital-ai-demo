@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交班 ISBAR 檢核表</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><a href="index.html">← 回首頁</a><span class="t">交班 ISBAR 檢核表</span></header>
+<div class="demo-banner">只提供「提醒項目」的勾選格式，請勿在此輸入任何病人資料。</div>
+<main>
+<span class="tag">護理師</span>
+<h1>交班前，先檢查有沒有漏項</h1>
+<p class="lead">逐項勾選，全部勾完就代表重點都想過了。</p>
+<div class="card">
+<div class="bar"><i id="bar"></i></div>
+<p id="pct"></p>
+<button class="ghost" id="reset">清除勾選</button>
+</div>
+<div id="list"></div>
+</main>
+<footer>教學示範用 · 全部為虛構資料</footer>
+<script src="assets/app.js"></script>
+<script>
+const SECTIONS = [
+  {k: 'I', t: 'Identify 辨識', items: ['已使用兩種以上方式核對病人身分', '交班者與接班者姓名、單位已確認']},
+  {k: 'S', t: 'Situation 現況', items: ['目前主要問題或今日變化', '最近一次生命徵象與是否有異常', '目前管路、引流、輸液狀態']},
+  {k: 'B', t: 'Background 背景', items: ['入院原因與重要病史', '過敏史與隔離狀態', '近期重要檢查或處置']},
+  {k: 'A', t: 'Assessment 評估', items: ['我的評估：目前穩定度如何', '需要持續觀察的項目']},
+  {k: 'R', t: 'Recommendation 建議', items: ['接班後待完成事項與時間', '需要通知醫師的條件', '需要家屬或其他單位協調的事項']}
+];
+let done = Store.get('isbar', []);
+const all = SECTIONS.flatMap((s, si) => s.items.map((t, ii) => si + '-' + ii));
+function draw() {
+  $('#list').innerHTML = SECTIONS.map((s, si) =>
+    `<div class="card"><h3>${s.k}｜${esc(s.t)}</h3>` +
+    s.items.map((t, ii) => {
+      const id = si + '-' + ii, on = done.includes(id);
+      return `<label class="check ${on ? 'done' : ''}"><input type="checkbox" data-id="${id}" ${on ? 'checked' : ''}><span>${esc(t)}</span></label>`;
+    }).join('') + '</div>'
+  ).join('');
+  const p = Math.round(done.length / all.length * 100);
+  $('#bar').style.width = p + '%';
+  $('#pct').textContent = `已確認 ${done.length} / ${all.length} 項` + (p === 100 ? '，可以開始交班了' : '');
+}
+$('#list').addEventListener('change', e => {
+  const id = e.target.dataset.id;
+  done = e.target.checked ? [...new Set([...done, id])] : done.filter(x => x !== id);
+  Store.set('isbar', done); draw();
+});
+$('#reset').onclick = () => { done = []; Store.set('isbar', done); draw(); };
+draw();
+</script>
+</body>
+</html>

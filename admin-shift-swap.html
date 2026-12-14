@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>排班與休假交換登記</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><a href="index.html">← 回首頁</a><span class="t">排班與休假交換登記</span></header>
+<div class="demo-banner">教學示範：請用代號（例如「同仁A」），不要輸入真實姓名。資料只存在你的瀏覽器。</div>
+<main>
+<span class="tag">行政</span>
+<h1>想換班？先登記</h1>
+<div class="card">
+<form id="f">
+<div class="row">
+<div><label for="who">代號</label><input id="who" required maxlength="20" placeholder="例如：同仁A"></div>
+<div><label for="date">日期</label><input id="date" type="date" required></div>
+<div><label for="shift">班別</label>
+<select id="shift"><option>白班</option><option>小夜</option><option>大夜</option><option>休假</option></select></div>
+</div>
+<label for="want">想換成</label>
+<input id="want" maxlength="40" placeholder="例如：想換到下週的白班">
+<div style="margin-top:14px"><button type="submit">新增登記</button></div>
+</form>
+</div>
+<div class="tabs" id="flt">
+<button data-f="all" class="on">全部</button><button data-f="open">尚未完成</button><button data-f="done">已完成</button>
+</div>
+<div id="list"></div>
+</main>
+<footer>教學示範用 · 全部為虛構資料</footer>
+<script src="assets/app.js"></script>
+<script>
+let rows = Store.get('swap', [
+  {id: 'a1', who: '同仁A', date: '2027-08-03', shift: '大夜', want: '想換到白班', done: false},
+  {id: 'a2', who: '同仁B', date: '2027-08-05', shift: '白班', want: '想休假一天', done: true}
+]);
+let flt = 'all';
+function save() { Store.set('swap', rows); draw(); }
+function draw() {
+  const v = rows.filter(r => flt === 'all' || (flt === 'done') === r.done)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  $('#list').innerHTML = v.length ? `<table><tr><th>日期</th><th>代號</th><th>班別</th><th>需求</th><th></th></tr>` +
+    v.map(r => `<tr><td>${esc(r.date)}</td><td>${esc(r.who)}</td><td>${esc(r.shift)}</td><td>${esc(r.want || '—')}</td>
+    <td><button class="ghost" data-t="${r.id}">${r.done ? '改為未完成' : '標記完成'}</button> <button class="warn" data-d="${r.id}">刪除</button></td></tr>`).join('') + '</table>'
+    : '<p class="empty">目前沒有符合的登記</p>';
+}
+$('#f').addEventListener('submit', e => {
+  e.preventDefault();
+  rows.push({id: uid(), who: $('#who').value.trim(), date: $('#date').value, shift: $('#shift').value, want: $('#want').value.trim(), done: false});
+  e.target.reset(); save();
+});
+$('#list').addEventListener('click', e => {
+  const t = e.target.dataset.t, d = e.target.dataset.d;
+  if (t) rows = rows.map(r => r.id === t ? {...r, done: !r.done} : r);
+  if (d) rows = rows.filter(r => r.id !== d);
+  if (t || d) save();
+});
+$('#flt').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  flt = b.dataset.f;
+  document.querySelectorAll('#flt button').forEach(x => x.classList.toggle('on', x === b)); draw();
+});
+draw();
+</script>
+</body>
+</html>

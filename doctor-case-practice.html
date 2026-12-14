@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>實習生案例練習</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><a href="index.html">← 回首頁</a><span class="t">實習生案例練習</span></header>
+<div class="demo-banner">教學示範：案例皆為虛構，題目僅作課堂展示，不代表任何診療指引，請以科內指引為準。</div>
+<main>
+<span class="tag">醫師</span>
+<h1>虛構案例練習</h1>
+<div class="bar"><i id="bar"></i></div>
+<p id="pos"></p>
+<div class="card" id="box"></div>
+</main>
+<footer>教學示範用 · 全部為虛構資料</footer>
+<script src="assets/app.js"></script>
+<script>
+const CASES = [
+  {
+    story: '虛構案例 A：一位 60 歲的虛構病人，來急診主訴胸口悶痛 30 分鐘，冒冷汗。',
+    q: '在眾多處置中，下列哪一項應該最先安排？',
+    a: ['安排腹部超音波', '儘快做 12 導程心電圖', '先請病人回家觀察'],
+    ok: 1,
+    why: '胸痛合併冒冷汗，要先排除急性冠心症，12 導程心電圖需要快速取得並由醫師判讀。'
+  },
+  {
+    story: '虛構案例 B：一位 75 歲的虛構病人，發燒、意識有點混亂，血壓偏低、心跳偏快。',
+    q: '看到這組表現，最適合的下一步是？',
+    a: ['考慮嚴重感染，啟動評估並盡快通知資深醫師', '給予退燒藥，等隔天再看', '建議多喝水即可'],
+    ok: 0,
+    why: '發燒合併意識改變與血流動力學不穩，要警覺敗血症，應立即評估並通知上級。'
+  },
+  {
+    story: '虛構案例 C：你要向一位虛構病人說明檢查結果，病人看起來很焦慮。',
+    q: '下列哪一種說明方式最合適？',
+    a: ['用大量專業術語，簡短說完', '用白話說明，確認對方理解，並邀請提問', '請家屬自己看報告就好'],
+    ok: 1,
+    why: '用白話說明並確認理解（例如請對方複述重點），可以降低焦慮、提升遵從。'
+  }
+];
+let i = 0, score = 0;
+function draw() {
+  const box = $('#box');
+  $('#bar').style.width = (i / CASES.length * 100) + '%';
+  if (i >= CASES.length) {
+    $('#pos').textContent = '練習完成';
+    box.innerHTML = `<h2 style="margin-top:0">答對 ${score} / ${CASES.length} 題</h2><p>可以和同伴討論：哪一題的理由讓你有新想法？</p><button id="again">再練習一次</button>`;
+    $('#again').onclick = () => { i = 0; score = 0; draw(); };
+    return;
+  }
+  const c = CASES[i];
+  $('#pos').textContent = `第 ${i + 1} / ${CASES.length} 題`;
+  box.innerHTML = `<div class="note">${esc(c.story)}</div><h3>${esc(c.q)}</h3>` +
+    c.a.map((t, k) => `<button class="opt" data-k="${k}">${esc(t)}</button>`).join('') + '<div id="fb"></div>';
+  box.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    const k = +b.dataset.k;
+    box.querySelectorAll('.opt').forEach(x => { x.disabled = true; });
+    box.querySelectorAll('.opt')[c.ok].classList.add('ok');
+    if (k === c.ok) score++; else b.classList.add('no');
+    $('#fb').innerHTML = `<div class="note"><b>${k === c.ok ? '答對了' : '再想想'}</b>：${esc(c.why)}</div><button id="next">${i === CASES.length - 1 ? '看結果' : '下一題'}</button>`;
+    $('#next').onclick = () => { i++; draw(); };
+  });
+}
+draw();
+</script>
+</body>
+</html>
