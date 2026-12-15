@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>情緒溫度計</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><a href="index.html">← 回首頁</a><span class="t">情緒溫度計</span></header>
+<div class="demo-banner">教學示範：這是自我覺察的紀錄工具，不是測驗、評估或診斷。請勿輸入真實個資或個案內容。</div>
+<main>
+<span class="tag">心理師</span>
+<h1>今天的心情幾分？</h1>
+<p class="lead">每天花 30 秒記錄，累積起來就能看見自己的起伏。</p>
+
+<div class="card">
+<label for="d">日期</label><input id="d" type="date">
+<label for="m">心情：<b id="mv">5</b> 分（0 很低落，10 很好）</label>
+<input id="m" type="range" min="0" max="10" value="5" style="padding:0">
+<label for="sl">昨晚睡了幾小時</label>
+<input id="sl" type="number" min="0" max="16" step="0.5" value="7">
+<label>今天影響心情的事（可複選）</label>
+<div class="tabs" id="tags"></div>
+<label for="note">一句話記錄（選填）</label>
+<input id="note" maxlength="60" placeholder="例如：今天下班後散步很放鬆">
+<div style="margin-top:14px"><button id="save">儲存今天的紀錄</button></div>
+</div>
+
+<h2>最近 14 筆</h2>
+<div class="card" id="chart"></div>
+<p id="avg"></p>
+<button class="ghost warn" id="clear" style="color:#fff">清除全部紀錄</button>
+
+<div class="danger" style="margin-top:20px">
+<h3>如果你或身邊的人有傷害自己的想法</h3>
+<p style="color:#6A2A0A">請不要獨自承擔。可以撥打 <b>1925（安心專線，24 小時）</b>，或 1995（生命線）、1980（張老師）。情況緊急請撥 119。</p>
+</div>
+</main>
+<footer>教學示範用 · 全部為虛構資料</footer>
+<script src="assets/app.js"></script>
+<script>
+const TAGS = ['工作', '家人', '朋友', '睡眠', '身體', '天氣', '運動'];
+let sel = [], rows = Store.get('mood', [
+  {date: '2027-07-01', m: 4, sl: 5.5, tags: ['工作', '睡眠'], note: '（範例）趕報告，睡很少'},
+  {date: '2027-07-02', m: 6, sl: 7, tags: ['朋友'], note: '（範例）和朋友吃飯'},
+  {date: '2027-07-03', m: 8, sl: 8, tags: ['運動'], note: '（範例）傍晚慢跑'}
+]);
+function today() { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
+$('#d').value = today();
+$('#m').addEventListener('input', e => { $('#mv').textContent = e.target.value; });
+function tags() { $('#tags').innerHTML = TAGS.map(t => `<button type="button" data-t="${t}" class="${sel.includes(t) ? 'on' : ''}">${t}</button>`).join(''); }
+$('#tags').addEventListener('click', e => {
+  const t = e.target.dataset.t; if (!t) return;
+  sel = sel.includes(t) ? sel.filter(x => x !== t) : [...sel, t]; tags();
+});
+function color(m) { return m <= 3 ? '#C8612A' : m <= 6 ? '#E0B24A' : '#2E8B7A'; }
+function draw() {
+  const v = rows.slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
+  $('#chart').innerHTML = v.length
+    ? '<div style="display:flex;align-items:flex-end;gap:6px;height:180px">' + v.map(r =>
+      `<div style="flex:1;text-align:center;font-size:13px"><div style="height:${r.m * 14 + 6}px;background:${color(r.m)};border-radius:6px 6px 0 0" title="${esc(r.date)}"></div>${r.m}</div>`).join('') + '</div>' +
+      '<table style="margin-top:12px"><tr><th>日期</th><th>分數</th><th>睡眠</th><th>標籤與記錄</th></tr>' + v.slice().reverse().map(r =>
+        `<tr><td>${esc(r.date.slice(5))}</td><td>${r.m}</td><td>${r.sl}h</td><td>${esc((r.tags || []).join('、'))} ${esc(r.note || '')}</td></tr>`).join('') + '</table>'
+    : '<p class="empty">還沒有紀錄</p>';
+  const a = v.length ? (v.reduce((s, r) => s + r.m, 0) / v.length).toFixed(1) : null;
+  $('#avg').textContent = a ? `最近 ${v.length} 筆平均：${a} 分。分數只是提醒自己留意，不代表任何診斷。` : '';
+}
+$('#save').onclick = () => {
+  const date = $('#d').value; if (!date) return;
+  const r = {date, m: +$('#m').value, sl: +$('#sl').value, tags: sel, note: $('#note').value.trim()};
+  rows = rows.filter(x => x.date !== date); rows.push(r); Store.set('mood', rows);
+  $('#note').value = ''; sel = []; tags(); draw();
+};
+$('#clear').onclick = () => { rows = []; Store.set('mood', rows); draw(); };
+tags(); draw();
+</script>
+</body>
+</html>

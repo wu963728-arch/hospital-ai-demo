@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>出院準備需求檢核</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><a href="index.html">← 回首頁</a><span class="t">出院準備需求檢核</span></header>
+<div class="demo-banner">教學示範：只提供「檢核項目」格式，請勿輸入病人或家屬的真實姓名與個資。資料只存在你的瀏覽器。</div>
+<main>
+<span class="tag">社工</span>
+<h1>出院前，還有哪些需求要處理？</h1>
+<p class="lead">每個項目選一個狀態，下方會自動整理出「需處理」清單。</p>
+<div id="groups"></div>
+<h2>需處理清單</h2>
+<div class="card warm" id="todo"></div>
+<div class="row" style="margin-top:12px"><button id="copy">複製成文字</button><button class="ghost" id="reset">全部重設</button><span id="msg"></span></div>
+</main>
+<footer>教學示範用 · 全部為虛構資料</footer>
+<script src="assets/app.js"></script>
+<script>
+const G = [
+  {t: '照顧者與支持', items: ['主要照顧者已確認', '照顧者的照顧能力與負荷已了解', '家庭支持與備用人力已討論']},
+  {t: '居家環境', items: ['居家動線與無障礙狀況已了解', '需要的居家改善已評估']},
+  {t: '輔具與用品', items: ['所需輔具已評估並備妥', '所需耗材與用品來源已確認']},
+  {t: '經濟與資源', items: ['醫療與照顧費用負擔已討論', '可申請的補助或資源已說明']},
+  {t: '交通與回診', items: ['返家交通已安排', '回診與復健的交通方式已確認']},
+  {t: '情緒與適應', items: ['病人與家屬的心理準備已關心', '出院後的聯繫窗口已提供']}
+];
+const OPTS = ['未確認', '已安排', '需處理', '不適用'];
+let st = Store.get('dcneeds', {});
+function draw() {
+  $('#groups').innerHTML = G.map((g, gi) => `<div class="card"><h3>${esc(g.t)}</h3>` + g.items.map((t, ii) => {
+    const k = gi + '-' + ii, v = st[k] || '未確認';
+    return `<div class="check" style="align-items:center"><span style="flex:1">${esc(t)}</span>
+    <select data-k="${k}" style="width:auto;min-width:110px">${OPTS.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
+  }).join('') + '</div>').join('');
+  const need = [];
+  G.forEach((g, gi) => g.items.forEach((t, ii) => { if ((st[gi + '-' + ii] || '') === '需處理') need.push(`${g.t}：${t}`); }));
+  const done = Object.values(st).filter(v => v === '已安排' || v === '不適用').length;
+  const total = G.reduce((s, g) => s + g.items.length, 0);
+  $('#todo').innerHTML = `<p>已完成或不適用：${done} / ${total} 項</p><div class="bar"><i style="width:${done / total * 100}%"></i></div>` +
+    (need.length ? '<ul>' + need.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '<p class="empty">目前沒有標記為「需處理」的項目</p>');
+  window._need = need;
+}
+$('#groups').addEventListener('change', e => { const k = e.target.dataset.k; if (k) { st[k] = e.target.value; Store.set('dcneeds', st); draw(); } });
+$('#reset').onclick = () => { st = {}; Store.set('dcneeds', st); draw(); };
+$('#copy').onclick = async () => {
+  const txt = '出院準備需處理項目\n' + (window._need.length ? window._need.map(x => '・' + x).join('\n') : '（無）');
+  try { await navigator.clipboard.writeText(txt); $('#msg').textContent = '已複製'; } catch (e) { $('#msg').textContent = '無法自動複製，請手動選取清單'; }
+};
+draw();
+</script>
+</body>
+</html>

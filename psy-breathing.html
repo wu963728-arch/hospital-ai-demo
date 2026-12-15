@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>呼吸放鬆引導</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><a href="index.html">← 回首頁</a><span class="t">呼吸放鬆引導</span></header>
+<div class="demo-banner">教學示範：通用的放鬆練習，不能取代專業治療。如果練習時頭暈或不舒服，請停止並恢復自然呼吸。</div>
+<main>
+<span class="tag">心理師</span>
+<h1>跟著圓圈，慢慢呼吸</h1>
+<p class="lead">圓圈變大時吸氣，停住時暫停，縮小時慢慢吐氣。</p>
+<div class="tabs" id="modes"></div>
+<div class="card" style="text-align:center">
+<div style="height:260px;display:flex;align-items:center;justify-content:center">
+<div id="circle" style="width:120px;height:120px;border-radius:50%;background:#2E8B7A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;transition:transform 1s linear;transform:scale(1)">準備</div>
+</div>
+<p id="phase" style="font-size:26px;font-weight:700;color:#1F3A4D;margin:0">按下開始</p>
+<p id="info">已完成 0 輪</p>
+<div class="row" style="justify-content:center">
+<button id="go">開始</button>
+<button class="ghost" id="stop" disabled>結束</button>
+</div>
+</div>
+<div class="note">小提醒：吐氣比吸氣長一些，有助於放慢身體節奏。每次 2～3 分鐘就很有幫助。</div>
+</main>
+<footer>教學示範用 · 全部為虛構資料</footer>
+<script src="assets/app.js"></script>
+<script>
+const MODES = {
+  '4-4-6 基礎': [['吸氣', 4], ['停住', 4], ['吐氣', 6]],
+  '4-2-6 輕鬆': [['吸氣', 4], ['停住', 2], ['吐氣', 6]]
+};
+let mode = Object.keys(MODES)[0], tm = null, pi = 0, left = 0, cycles = 0;
+const circle = $('#circle');
+function tabs() { $('#modes').innerHTML = Object.keys(MODES).map(k => `<button data-k="${k}" class="${k === mode ? 'on' : ''}">${k}</button>`).join(''); }
+function setPhase() {
+  const [name, sec] = MODES[mode][pi]; left = sec;
+  $('#phase').textContent = name;
+  circle.style.transitionDuration = (name === '停住' ? 0 : sec) + 's';
+  if (name === '吸氣') circle.style.transform = 'scale(2)';
+  if (name === '吐氣') circle.style.transform = 'scale(1)';
+  circle.textContent = left;
+}
+function tick() {
+  left--;
+  if (left <= 0) {
+    pi++;
+    if (pi >= MODES[mode].length) { pi = 0; cycles++; $('#info').textContent = `已完成 ${cycles} 輪`; }
+    setPhase();
+  } else circle.textContent = left;
+}
+function stop(msg) {
+  clearInterval(tm); tm = null; circle.style.transitionDuration = '1s'; circle.style.transform = 'scale(1)';
+  circle.textContent = '準備'; $('#phase').textContent = msg || '已結束，做得很好';
+  $('#go').disabled = false; $('#stop').disabled = true; $('#modes').style.pointerEvents = '';
+}
+$('#go').onclick = () => {
+  cycles = 0; pi = 0; $('#info').textContent = '已完成 0 輪';
+  $('#go').disabled = true; $('#stop').disabled = false; $('#modes').style.pointerEvents = 'none';
+  setPhase(); tm = setInterval(tick, 1000);
+};
+$('#stop').onclick = () => stop();
+$('#modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !tm) { mode = b.dataset.k; tabs(); } });
+tabs();
+</script>
+</body>
+</html>

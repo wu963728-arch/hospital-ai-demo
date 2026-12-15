@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>社會資源速查</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><a href="index.html">← 回首頁</a><span class="t">社會資源速查</span></header>
+<div class="demo-banner">教學示範：以下資源名稱、條件與聯絡方式皆為虛構，真實資源請以各主管機關與單位公告為準。</div>
+<main>
+<span class="tag">社工</span>
+<h1>依需求，快速找到可能的資源</h1>
+<label for="q">搜尋</label>
+<input id="q" type="search" placeholder="例如：長照、輔具、交通">
+<div class="tabs" id="cats"></div>
+<p id="count"></p>
+<div id="list"></div>
+<div class="note">使用提醒：實際資格、申請流程與費用會因縣市與時間而異，轉介前請先向資源單位確認。</div>
+</main>
+<footer>教學示範用 · 全部為虛構資料</footer>
+<script src="assets/app.js"></script>
+<script>
+const DATA = [
+  {n: '範例居家照顧服務', c: '長照', who: '日常生活需要協助、在家休養者', how: '洽詢範例長照服務中心，由專員評估', tip: '評估通常需要一段時間，建議出院前提早聯繫'},
+  {n: '範例日間照顧中心', c: '長照', who: '白天缺乏照顧人力的長者', how: '向範例長照服務中心提出申請', tip: '先確認交通接送範圍'},
+  {n: '範例輔具租借服務', c: '輔具', who: '短期需要輪椅、助行器等輔具者', how: '洽詢範例輔具資源中心', tip: '請治療師先評估適合的輔具'},
+  {n: '範例復康巴士', c: '交通', who: '行動不便、需要協助搭乘者', how: '向範例交通服務窗口預約', tip: '需提前數天預約，回診日要先排好'},
+  {n: '範例急難紓困', c: '經濟', who: '家庭突發困難、暫時缺乏生活費者', how: '洽詢範例區公所社會課', tip: '備齊身分與事由相關證明文件'},
+  {n: '範例醫療費用協助專案', c: '經濟', who: '醫療費用造成經濟負擔者', how: '向院內社工室提出需求，由社工協助評估', tip: '收據與診斷證明請妥善保留'},
+  {n: '範例法律扶助諮詢', c: '法律', who: '需要法律諮詢且經濟弱勢者', how: '預約範例法律服務窗口', tip: '先整理事件時間與相關文件'},
+  {n: '範例照顧者喘息服務', c: '照顧者', who: '長期照顧家人、需要休息的主要照顧者', how: '洽詢範例長照服務中心', tip: '主動詢問照顧者自己的狀況，常是被忽略的需求'},
+  {n: '範例照顧者支持團體', c: '照顧者', who: '想與有相似經驗的人交流的照顧者', how: '向範例社福團體報名', tip: '每月固定聚會，可先試參加一次'}
+];
+let cat = '全部', kw = '';
+const cats = ['全部', ...new Set(DATA.map(d => d.c))];
+function draw() {
+  $('#cats').innerHTML = cats.map(c => `<button data-c="${esc(c)}" class="${c === cat ? 'on' : ''}">${esc(c)}</button>`).join('');
+  const v = DATA.filter(d => (cat === '全部' || d.c === cat) && (d.n + d.who + d.how + d.c).includes(kw));
+  $('#count').textContent = `共 ${v.length} 筆`;
+  $('#list').innerHTML = v.length ? v.map(d => `<div class="card"><span class="tag">${esc(d.c)}</span><h3>${esc(d.n)}</h3>
+    <p><b>適用對象：</b>${esc(d.who)}</p><p><b>怎麼申請：</b>${esc(d.how)}</p><p><b>小提醒：</b>${esc(d.tip)}</p></div>`).join('')
+    : '<p class="empty">找不到符合的資源，換個關鍵字，或直接詢問院內社工</p>';
+}
+$('#q').addEventListener('input', e => { kw = e.target.value.trim(); draw(); });
+$('#cats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.c; draw(); } });
+draw();
+</script>
+</body>
+</html>
